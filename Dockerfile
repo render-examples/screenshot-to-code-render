@@ -35,7 +35,12 @@ RUN playwright install --with-deps chromium \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=source /src/backend/ ./
 COPY --from=frontend /app/dist /app/frontend
-COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
+# The official binary carries a file capability (cap_net_bind_service, to bind
+# ports below 1024), and Render refuses to run it: "Operation not permitted".
+# Rewriting the file with cat drops the capability, which isn't needed for
+# port 10000.
+COPY --from=caddy /usr/bin/caddy /tmp/caddy
+RUN cat /tmp/caddy > /usr/bin/caddy && chmod 755 /usr/bin/caddy && rm /tmp/caddy
 COPY Caddyfile /app/Caddyfile
 COPY render-start.sh /app/render-start.sh
 

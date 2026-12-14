@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+#
+# screenshot-to-code on Render: https://github.com/abi/screenshot-to-code
+services:
+  # The web app and its backend in one container, behind a password.
+  - type: web
+    name: screenshot-to-code
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: standard
+    region: virginia
+    healthCheckPath: /healthz
+    disk:
+      name: screenshot-to-code-data
+      # Uploaded images that generated pages link to, and saved design systems.
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: "10000"
+      # Sign in with this username and password. The app spends the API keys
+      # below for anyone who signs in.
+      - key: BASIC_AUTH_USER
+        value: admin
+      - key: BASIC_AUTH_PASSWORD
+        generateValue: true
+      # Set at least one. Users can also enter their own keys in the app's
+      # settings, which are kept in their browser.
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # Optional: generates images for placeholders with Flux on Replicate.
+      - key: REPLICATE_API_KEY
+        sync: false
+      - key: SCREENSHOT_TO_CODE_DATA_DIR
+        value: /data
+      - key: LOCAL_ASSET_DIR
+        value: /data/local_assets

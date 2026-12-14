@@ -1,0 +1,38 @@
+# Caddy sits in front of screenshot-to-code. Upstream's backend has no sign-in
+# and spends the API keys set on the service, so:
+#   - every route except /healthz needs the password, and
+#   - only the routes the app uses reach the backend. Upstream's developer
+#     routes (evals, prompt reports, agent runs) return 404.
+{
+	admin off
+	auto_https off
+}
+
+:{$PORT} {
+	log
+
+	# Render's health check. Unauthenticated, and only reports "up".
+	handle /healthz {
+		rewrite * /
+		reverse_proxy 127.0.0.1:7001
+	}
+
+	basic_auth {
+		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+	}
+
+	# Render terminates TLS, so tell the backend the page is https. It builds
+	# links to uploaded images from these headers.
+	@backend path /generate-code /api/capabilities /api/screenshot /api/export /api/design-systems /api/design-systems/* /local-assets/*
+	handle @backend {
+		reverse_proxy 127.0.0.1:7001 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	handle {
+		root * /app/frontend
+		try_files {path} /index.html
+		file_server
+	}
+}

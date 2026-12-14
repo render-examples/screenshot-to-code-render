@@ -17,7 +17,10 @@
 		reverse_proxy 127.0.0.1:7001
 	}
 
-	basic_auth {
+	# Caddy runs basic_auth before any handle block, whatever the order in this
+	# file, so /healthz is excluded with a matcher.
+	@protected not path /healthz
+	basic_auth @protected {
 		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
 	}
 
